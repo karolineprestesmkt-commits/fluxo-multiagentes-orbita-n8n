@@ -1,0 +1,4 @@
+Plano,preço_mensal,limite_usuarios,benefícios
+Básico,"R$ 99,00",3,"Suporte por e-mail, 10GB de armazenamento"
+Pro,"R$ 249,00",15,"Suporte via chat, 100GB, integração via API"
+Enterprise,"R$ 699,00",Ilimitado,"Gerente de contas, SLA 99%, webhooks dedicados"

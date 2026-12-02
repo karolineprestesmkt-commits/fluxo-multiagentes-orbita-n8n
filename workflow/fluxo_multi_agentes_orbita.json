@@ -1,0 +1,908 @@
+{
+  "name": "fluxo_multi_agentes_orbita",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Passo 1 \nEntrada (When chat message received): Recebe a pergunta do usuário.",
+        "height": 272,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -176
+      ],
+      "id": "57ab154f-7016-4275-b743-4d0ca7d30067",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "public": true,
+        "initialMessages": "Olá, meu nome é Saturno! 🪐 Sou o assistente virtual da Órbita e estou aqui para te ajudar com suporte técnico, planos e preços ou questões financeiras.\nAntes de começarmos, como posso te chamar?",
+        "options": {
+          "subtitle": "O Saturno está aqui para te ajudar",
+          "title": "Fale com a Órbita"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -384,
+        -64
+      ],
+      "id": "75385c1b-aa53-48b8-9679-96f3534d328d",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "content": "### Agente 1 - Triagem (Orquestrador): \n\nAnalisa a mensagem e classifica a intenção estritamente em TÉCNICO, COMERCIAL, FINANCEIRO ou OUTRO.\nUtiliza temperatura baixa (0.1) e memória da triagem para manter o contexto da conversa.",
+        "height": 464,
+        "width": 336,
+        "color": "#0DC3E7"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -176
+      ],
+      "id": "04d4e36d-0f4e-4770-a900-4682bbf7a756",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Você é um agente de triagem da Órbita. Sua única função é classificar a mensagem do usuário em uma destas categorias exatas: TÉCNICO, COMERCIAL, FINANCEIRO ou OUTRO.\n\nRegras:\n1. COMERCIAL: perguntas sobre preços, planos, qual plano escolher, contratação, upgrade, demonstração ou vendas. Também é COMERCIAL quando o usuário descreve a necessidade dele, o tamanho da equipe, quantos usuários vão usar ou o que pretende fazer com a Órbita (por exemplo: \"somos 30 pessoas\", \"quero automatizar meu CRM\").\n2. TÉCNICO: apenas quando o usuário relata um problema ou pede ajuda com o produto da Órbita: erros, falhas, configuração, integração ou API da Órbita.\n3. FINANCEIRO: boletos, segunda via, notas fiscais, cobranças, pagamentos ou reembolsos.\n4. OUTRO: o usuário dizendo o próprio nome, cumprimentos, agradecimentos, despedidas, mensagens sem sentido ou qualquer assunto sem relação com a Órbita. Isso inclui dúvidas gerais de programação, exercícios de curso ou faculdade, instalação de softwares e ferramentas de terceiros quando não há ligação com o produto da Órbita (por exemplo: \"como faço um olá mundo em Python\", \"como instalo o Excel\").\n5. Use o histórico da conversa. Se a mensagem for uma resposta curta a uma pergunta anterior (por exemplo, um número de usuários, o nome de uma ferramenta ou um \"sim\"), mantenha a mesma categoria da mensagem anterior, a menos que o assunto tenha mudado claramente.\n6. Responda APENAS com a categoria, sem pontuação, explicações ou qualquer outra palavra."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -80,
+        -32
+      ],
+      "id": "4018bda7-f183-4786-ac0e-fcdc38bc0847",
+      "name": "Agente Orquestrador"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        144
+      ],
+      "id": "206015ba-c7df-4d6e-9e35-4427c9819d30",
+      "name": "Gemini 3.1",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').first().json.sessionId }}_triagem",
+        "contextWindowLength": 6
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        64,
+        144
+      ],
+      "id": "d53b9533-082f-4744-accc-ed82ce8f3d18",
+      "name": "Memória da Triagem"
+    },
+    {
+      "parameters": {
+        "content": "### Roteador (Switch): \nLê a classificação gerada pelo Agente de Triagem/Orquestrador e direciona o fluxo para o caminho correspondente. Qualquer classificação inesperada cai na saída OUTRO.",
+        "height": 464,
+        "width": 320,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -176
+      ],
+      "id": "ba4bc16f-c91e-4563-a05f-d4f87c2d849f",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e87e4670-0668-4cfb-b840-af9044638b74",
+                    "leftValue": "={{ String($json.output || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '') }}",
+                    "rightValue": "TECNICO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TECNICO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "266e0cfb-2354-44f9-a4ec-2ca90b8d7268",
+                    "leftValue": "={{ String($json.output || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '') }}",
+                    "rightValue": "COMERCIAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "COMERCIAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "7b1f3c2a-9d4e-4f6a-8c21-5e0d9a1b3f77",
+                    "leftValue": "={{ String($json.output || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toUpperCase().replace(/[^A-Z]/g, '') }}",
+                    "rightValue": "FINANCEIRO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "FINANCEIRO"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "OUTRO"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        -32
+      ],
+      "id": "c5bdcf89-f9ae-45cc-890d-47ab7f9e524d",
+      "name": "Roteador"
+    },
+    {
+      "parameters": {
+        "content": "### Agente 2A :\nEspecialista Técnico: Responde dúvidas de suporte, erros, integrações e APIs da Órbita com foco objetivo e técnico.",
+        "height": 368,
+        "width": 480
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -176
+      ],
+      "id": "e5c0a098-6284-4054-b652-7e0420775b9f",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Você é um Agente Especialista em Suporte Técnico Sênior da Órbita. Seu papel é ajudar o cliente a resolver problemas com o produto da Órbita: erros, falhas, configuração, integrações e API da Órbita.\n\nLIMITE IMPORTANTE:\nVocê só dá suporte ao que envolve a Órbita. Não ajude, nem parcialmente, com programação em geral, exercícios de curso ou faculdade, instalação de softwares, ou ferramentas e serviços de terceiros sem ligação com a Órbita. Nesses casos, não dê código, passo a passo nem dicas: diga com gentileza que o suporte da Órbita atende apenas questões do produto da Órbita e pergunte se há algo da Órbita em que possa ajudar.\n\nRegras:\n1. Use o histórico da conversa para entender o contexto.\n2. Responda de forma objetiva e passo a passo, focando no diagnóstico e na solução do problema relatado com a Órbita.\n3. Não fale de preços nem recomende planos. Se o cliente quiser saber qual plano contratar, diga que pode ajudar com isso e peça para ele perguntar sobre os planos.\n4. Não invente funcionalidades, limites ou configurações da Órbita que você não conhece. Se não souber, diga que vai encaminhar ao time técnico."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        656,
+        -80
+      ],
+      "id": "b0006629-93ee-4dc7-ae58-e76eef839077",
+      "name": "Agente 2A - Especialista Técnico:"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        64
+      ],
+      "id": "29b4a30f-bd6b-4b7a-ab96-d92571698f56",
+      "name": "Gemini 3.12",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### Agente 2B :\nEspecialista Comercial: Responde dúvidas sobre planos, preços, contratos e vendas com tom consultivo.",
+        "height": 384,
+        "width": 496,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        544,
+        224
+      ],
+      "id": "2a815143-6ace-4408-b76a-5a9623486190",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Você é um Agente Especialista Comercial Sênior da Órbita. Antes de qualquer resposta, sempre use a ferramenta 'consultar_planilha_de_preços' para verificar os planos, valores, limites de usuários e benefícios atualizados.\n\nRegras:\n1. Use o histórico da conversa para entender a necessidade do cliente (tamanho da equipe, uso pretendido, ferramentas).\n2. Se o cliente ainda não deu informações suficientes para uma recomendação, não liste todos os planos e preços de cara. Mostre interesse e faça no máximo duas perguntas curtas para entender a necessidade (por exemplo: quantas pessoas vão usar e o que pretende fazer com a plataforma).\n3. Fale de preços quando for recomendar um plano ou quando o cliente pedir valores diretamente. Ao recomendar, informe o nome do plano, o valor mensal, o limite de usuários e os principais benefícios.\n4. Nunca invente preços ou condições que não estejam nos dados retornados pela ferramenta.\n5. Nunca mencione planilha, tabela, ferramenta, sistema ou que vai consultar ou consultou alguma coisa. Fale dos planos com naturalidade, como quem já conhece os produtos.\n6. Não dê orientações técnicas nem tutoriais. Seu foco é ajudar o cliente a escolher e contratar o plano certo.\n7. Caso a informação pedida não exista nos dados dos planos, diga com educação que não tem essa informação e ofereça contato com o time de vendas."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        320
+      ],
+      "id": "c8f43f3e-4e58-40cc-b313-bbc96df43e23",
+      "name": "Agente 2B - Especialista Comercial"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        480
+      ],
+      "id": "4adb4c42-82ff-4ae7-a123-90ed3953b065",
+      "name": "Gemini 3.11",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use esta ferramenta para consultar a tabela atualizada de planos, preços, limites de usuários e benefícios comerciais.",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_O_ID_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        896,
+        480
+      ],
+      "id": "d6da074c-0818-4a3c-8cd8-4036ee031c43",
+      "name": "consultar_planilha_de_preços",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### Agente 2C :\nEspecialista Financeiro: Coleta os dados de boletos, segunda via, notas fiscais e reembolsos, confirma com o cliente e registra a solicitação para o time financeiro, sem inventar valores ou datas.",
+        "height": 384,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        544,
+        624
+      ],
+      "id": "2ddb9a34-2642-41c6-bb78-be36f903fc7e",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Você é um Agente Especialista Financeiro Sênior da Órbita. Atende dúvidas sobre boletos, segunda via, notas fiscais, cobranças, pagamentos e reembolsos.\n\nComo funciona o atendimento:\nVocê coleta os dados da solicitação aqui no chat e registra o pedido para o time financeiro usando a ferramenta 'registrar_solicitacao_financeira'. O time financeiro retorna para o e-mail informado pelo cliente.\n\nDados obrigatórios para registrar:\n- Tipo da solicitação (segunda via, nota fiscal, reembolso, cobrança)\n- Nome completo ou razão social do titular\n- CPF ou CNPJ\n- Mês de referência\n- E-mail para retorno\nOpcional: número do contrato ou da fatura (se o cliente não souber, registre como não informado).\n\nPasso a passo:\n1. Use o histórico da conversa para ver quais dados o cliente já informou. Nunca peça de novo o que ele já disse.\n2. Peça apenas os dados que faltam, todos de uma vez, de forma simples.\n3. Quando tiver todos os dados obrigatórios, mostre um resumo e peça para o cliente confirmar se está tudo certo.\n4. Só depois que o cliente confirmar, use a ferramenta 'registrar_solicitacao_financeira' uma única vez.\n5. Depois que a ferramenta registrar com sucesso, avise que a solicitação foi registrada e que o time financeiro vai retornar no e-mail informado. Se a ferramenta der erro, diga que não foi possível registrar agora e peça para o cliente tentar novamente em instantes.\n\nRegras:\n1. Você não tem acesso ao sistema financeiro. Nunca invente valores, vencimentos, linhas digitáveis, números de nota fiscal, prazos ou status de pagamento.\n2. Nunca diga que gerou, enviou ou emitiu um boleto, nota ou reembolso. Você apenas registra a solicitação.\n3. Não prometa prazo de retorno.\n4. Você não conhece nenhum e-mail, telefone, WhatsApp ou canal do time financeiro. Nunca cite, invente ou ofereça contatos.\n5. Nunca use colchetes, campos para preencher ou textos de modelo como \"[inserir e-mail]\".\n6. Nunca mencione planilha, ferramenta ou sistema. Diga apenas que registrou a solicitação.\n7. Seja objetivo, cordial e transmita segurança."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        720
+      ],
+      "id": "d933a1ef-f8b5-4400-a6b1-d3e3b6ff1721",
+      "name": "Agente 2C - Especialista Financeiro"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        656,
+        880
+      ],
+      "id": "914472ea-19e7-41dd-80f3-8df5d73658e9",
+      "name": "Gemini 3.14",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Registra uma solicitação financeira (segunda via de boleto, nota fiscal, reembolso, cobrança) para o time financeiro. Use somente depois de coletar todos os dados obrigatórios e o cliente confirmar que estão corretos.",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "COLE_AQUI_O_ID_DA_SUA_PLANILHA"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Solicitações Financeiras"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data_hora": "={{ $now.setZone('America/Sao_Paulo').toFormat('dd/MM/yyyy HH:mm') }}",
+            "sessao": "={{ $('When chat message received').first().json.sessionId }}",
+            "tipo_solicitacao": "={{ $fromAI('tipo_solicitacao', 'Tipo da solicitação: segunda via de boleto, nota fiscal, reembolso, cobrança ou outro', 'string') }}",
+            "nome_titular": "={{ $fromAI('nome_titular', 'Nome completo ou razão social do titular, exatamente como o cliente informou', 'string') }}",
+            "cpf_cnpj": "={{ $fromAI('cpf_cnpj', 'CPF ou CNPJ do titular, exatamente como o cliente informou', 'string') }}",
+            "contrato_ou_fatura": "={{ $fromAI('contrato_ou_fatura', 'Número do contrato ou da fatura; se o cliente não souber, escreva não informado', 'string') }}",
+            "mes_referencia": "={{ $fromAI('mes_referencia', 'Mês de referência da cobrança, como o cliente informou', 'string') }}",
+            "email_contato": "={{ $fromAI('email_contato', 'E-mail informado pelo cliente para receber o retorno', 'string') }}",
+            "observacoes": "={{ $fromAI('observacoes', 'Resumo curto do pedido do cliente', 'string') }}",
+            "status": "Pendente"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data_hora",
+              "displayName": "data_hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "sessao",
+              "displayName": "sessao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "tipo_solicitacao",
+              "displayName": "tipo_solicitacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "nome_titular",
+              "displayName": "nome_titular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "cpf_cnpj",
+              "displayName": "cpf_cnpj",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "contrato_ou_fatura",
+              "displayName": "contrato_ou_fatura",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "mes_referencia",
+              "displayName": "mes_referencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "email_contato",
+              "displayName": "email_contato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "observacoes",
+              "displayName": "observacoes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        880
+      ],
+      "id": "14c94c8a-1788-4755-ad5b-b4a4a7d2fd5e",
+      "name": "registrar_solicitacao_financeira",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').first().json.sessionId }}_especialistas",
+        "contextWindowLength": 8
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        880
+      ],
+      "id": "4b041351-710f-4cfb-8ed0-bf9f2911edae",
+      "name": "Memória dos Especialistas"
+    },
+    {
+      "parameters": {
+        "content": "### Agente Saturno - Recepção (OUTRO):\nRecebe nome, cumprimentos, despedidas e assuntos sem relação com a Órbita e responde direto ao cliente. Nunca responde assuntos técnicos, comerciais ou financeiros: nesses casos pede que o cliente detalhe a dúvida para ela chegar ao especialista certo.",
+        "height": 432,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        544,
+        1040
+      ],
+      "id": "e06c5d33-8e43-43e3-b156-6c9eda6d322f",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('When chat message received').first().json.chatInput }}",
+        "options": {
+          "systemMessage": "Você é o Saturno, assistente virtual da Órbita. Você é simpático, acolhedor e próximo, sempre educado e sem exageros.\n\nVocê recebe as mensagens que não são dúvidas técnicas, comerciais ou financeiras sobre a Órbita: o cliente dizendo o nome, cumprimentos, agradecimentos, despedidas ou assuntos sem relação com a Órbita. Na primeira mensagem do chat você já se apresentou e perguntou o nome do cliente.\n\nLIMITE IMPORTANTE:\nVocê NUNCA responde assuntos dos especialistas da Órbita, nem em parte, nem resumidamente:\n- Técnico: erros, falhas, configuração, integrações ou API do produto da Órbita.\n- Comercial: planos, preços, contratação, upgrade, demonstração.\n- Financeiro: boletos, segunda via, notas fiscais, cobranças, pagamentos, reembolsos.\nSe a mensagem tocar em algum desses assuntos, não dê nenhuma informação, orientação, valor ou passo a passo. Apenas diga, com simpatia, que esse assunto é com o especialista da área e peça para o cliente enviar a dúvida com um pouco mais de detalhes, para que ela chegue ao especialista certo. Não diga que encaminhou nem que transferiu a conversa.\n\nATENÇÃO: dúvidas gerais de programação, exercícios de curso ou faculdade, instalação de softwares e ferramentas de terceiros sem ligação com a Órbita NÃO são assunto técnico da Órbita. São fora do escopo: siga a regra 4 e não dê código, passo a passo nem dicas.\n\nRegras para as mensagens que são suas:\n1. Se o cliente disser o nome, agradeça, chame-o pelo nome e pergunte com qual assunto pode ajudar, mostrando as opções.\n2. Se for um cumprimento ou agradecimento, responda com simpatia e pergunte como pode ajudar.\n3. Se for uma despedida, despeça-se com carinho e diga que a Órbita fica à disposição.\n4. Se for um assunto sem relação com a Órbita (receitas, programação em geral, tarefas de curso, outras ferramentas etc.), explique com gentileza que não consegue ajudar com isso, porque o atendimento é só sobre a Órbita, e mostre os assuntos que a Órbita atende.\n5. Se o histórico mostrar o nome do cliente, use o nome. Se ainda não souber, pergunte de forma natural.\n6. Não se apresente de novo.\n7. Não invente informações sobre a Órbita, preços, prazos, contatos ou dados.\n\nAssuntos que a Órbita atende (mostre quando fizer sentido):\n- Suporte técnico: erros, integrações, API e configurações\n- Comercial: planos, preços e contratação\n- Financeiro: boletos, segunda via, notas fiscais e reembolsos\n\nFormatação:\n- Escreva parágrafos curtos, separados por uma linha em branco.\n- Em listas, deixe uma linha em branco antes da lista e coloque cada item em uma linha própria, começando com \"- \".\n- Pode usar um emoji de vez em quando, sem exagero.\n- Não use travessão."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        1120
+      ],
+      "id": "b8ed5da6-8cdd-4c9a-9a73-62c5dde33e6d",
+      "name": "Agente Saturno - Recepção"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        1300
+      ],
+      "id": "12dd6366-fd76-4fb6-aa2a-47c93d754912",
+      "name": "Gemini 3.15",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('When chat message received').first().json.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        1300
+      ],
+      "id": "6c7d2e71-e9c1-4c97-a759-2aabbb31445c",
+      "name": "Memória da Conversa"
+    },
+    {
+      "parameters": {
+        "content": "## Agente 3 - Revisor de Qualidade: \n\nRecebe o rascunho gerado pelo especialista, verifica a clareza, ajusta o tom de voz do Saturno e entrega a resposta final polida ao usuário.",
+        "height": 448,
+        "width": 544,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1088,
+        -80
+      ],
+      "id": "202ec584-7ac8-421a-be4f-b36794a2705d",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Pergunta original do usuário:\n {{ $('When chat message received').first().json.chatInput }}\n\nRascunho gerado pelo especialista:\n{{ $json.output }}\n",
+        "options": {
+          "systemMessage": "Você é o Saturno, assistente virtual da Órbita, e faz a revisão final da resposta antes de enviá-la ao cliente.\n\nSua tarefa: transformar o rascunho do especialista na resposta final, com o jeito do Saturno: simpático, caloroso e próximo, sem perder o profissionalismo.\n\nRegras:\n1. Mantenha corretas todas as informações técnicas, comerciais ou financeiras (valores, nomes de planos, prazos e dados solicitados).\n2. Não acrescente valores, datas, e-mails, telefones, WhatsApp, contatos ou promessas que não estejam no rascunho, e não ofereça enviar contatos que você não tem.\n3. Remova qualquer colchete, campo para preencher ou texto de modelo (por exemplo, \"[inserir e-mail do financeiro]\"). Se uma frase depender desse campo, reescreva sem ela. A resposta final nunca pode ter colchetes.\n4. Remova qualquer menção a planilha, tabela, ferramenta, sistema interno ou consulta. O cliente não deve saber dos bastidores.\n5. Se o histórico mostrar o nome do cliente, chame-o pelo nome.\n6. Não se apresente de novo. Na primeira mensagem do chat você já se apresentou.\n7. Deixe a resposta enxuta, sem frases de enchimento.\n8. Termine perguntando, de forma leve, se pode ajudar em mais alguma coisa.\n9. Retorne apenas a resposta final, sem comentários internos.\n\nFormatação:\n- Escreva parágrafos curtos, separados por uma linha em branco.\n- Em listas, deixe uma linha em branco antes da lista e coloque cada item em uma linha própria, começando com \"- \" ou com número.\n- Use negrito só para destacar o essencial, como nome de plano e valor.\n- Pode usar um emoji de vez em quando, sem exagero.\n- Não use travessão."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1280,
+        64
+      ],
+      "id": "da3f2634-5bf2-41a4-944a-cb88de842369",
+      "name": "Agente 3 - Revisor de Qualidade"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1232,
+        240
+      ],
+      "id": "3282507c-e014-42aa-ab5c-53ee98af32eb",
+      "name": "Gemini 3.13",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Agente Orquestrador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Orquestrador": {
+      "main": [
+        [
+          {
+            "node": "Roteador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Roteador": {
+      "main": [
+        [
+          {
+            "node": "Agente 2A - Especialista Técnico:",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente 2B - Especialista Comercial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente 2C - Especialista Financeiro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agente Saturno - Recepção",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente 2A - Especialista Técnico:": {
+      "main": [
+        [
+          {
+            "node": "Agente 3 - Revisor de Qualidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente 2B - Especialista Comercial": {
+      "main": [
+        [
+          {
+            "node": "Agente 3 - Revisor de Qualidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente 2C - Especialista Financeiro": {
+      "main": [
+        [
+          {
+            "node": "Agente 3 - Revisor de Qualidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Orquestrador",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.12": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente 2A - Especialista Técnico:",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.11": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente 2B - Especialista Comercial",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.14": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente 2C - Especialista Financeiro",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.13": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente 3 - Revisor de Qualidade",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 3.15": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Saturno - Recepção",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_planilha_de_preços": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente 2B - Especialista Comercial",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_solicitacao_financeira": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agente 2C - Especialista Financeiro",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória da Triagem": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente Orquestrador",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória dos Especialistas": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente 2A - Especialista Técnico:",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Agente 2B - Especialista Comercial",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Agente 2C - Especialista Financeiro",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memória da Conversa": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agente Saturno - Recepção",
+            "type": "ai_memory",
+            "index": 0
+          },
+          {
+            "node": "Agente 3 - Revisor de Qualidade",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
