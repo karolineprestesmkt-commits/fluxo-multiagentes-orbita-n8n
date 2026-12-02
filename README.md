@@ -2,17 +2,22 @@
 
 Atividade prática de agentes de IA com n8n e Google Gemini.
 
-**Autora:** Karoline Prestes
+**Autoria:**
 
-O ponto de partida foi um fluxo com um agente de triagem, dois especialistas (Técnico e Comercial) e um revisor de qualidade. Expandi esse fluxo para a **Órbita**, uma empresa fictícia, com um assistente virtual chamado **Saturno**.
+- Fernanda Maximiano
+- Jéssica Sacool
+- Kety Karoline
+- Maria Brenda
+
+O ponto de partida foi um fluxo com um agente de triagem, dois especialistas (Técnico e Comercial) e um revisor de qualidade. Expandimos esse fluxo para a **Órbita**, uma empresa fictícia, com um assistente virtual chamado **Saturno**.
 
 ## O que a atividade pedia
 
-| # | Requisito | Como resolvi |
+| # | Requisito | Como resolvemos |
 |---|---|---|
 | 1 | Nova categoria `FINANCEIRO` na triagem (boletos, notas fiscais e reembolsos) | O Agente Orquestrador agora classifica em TÉCNICO, COMERCIAL, FINANCEIRO ou OUTRO |
 | 2 | Nova rota no Switch | O Roteador ganhou a saída FINANCEIRO e normaliza a classificação (tira acento, espaço e pontuação) antes de comparar |
-| 3 | Agente Especialista Financeiro ligado ao Gemini e ao Revisor | Criei o Agente 2C com seu próprio modelo Gemini, ligado ao Agente 3 - Revisor de Qualidade |
+| 3 | Agente Especialista Financeiro ligado ao Gemini e ao Revisor | Criamos o Agente 2C com seu próprio modelo Gemini, ligado ao Agente 3 - Revisor de Qualidade |
 | 4 | Testar uma segunda via de boleto | Testado: Triagem → FINANCEIRO → Especialista Financeiro → Revisor. Detalhes em [docs/testes.md](docs/testes.md) |
 | 5 | Usuário digitar algo diferente das opções | A categoria OUTRO e a saída de fallback do Switch levam a mensagem para o Agente Saturno - Recepção, que responde com gentileza e mostra as opções |
 
@@ -48,7 +53,7 @@ flowchart LR
 
 Todos usam o modelo `gemini-3.1-flash-lite`. Os prompts completos estão na pasta [prompts](prompts).
 
-## Decisões que tomei
+## Decisões que tomamos
 
 - **Apresentação do Saturno.** O chat abre com a apresentação do Saturno e a pergunta do nome. O nome fica guardado na memória e passa a ser usado nas respostas.
 - **Memória em três partes.** A triagem, os especialistas e a conversa final têm memórias separadas, todas ligadas à mesma sessão do chat. Assim, uma resposta curta como "uns 30" continua no mesmo assunto, e as classificações internas não poluem a conversa com o cliente.
@@ -69,7 +74,7 @@ Todos usam o modelo `gemini-3.1-flash-lite`. Os prompts completos estão na past
    - **Google Sheets OAuth2** nos dois nós da planilha.
 5. Teste pelo botão **Chat** do editor. Para usar o chat público, publique o workflow.
 
-> Por segurança, este repositório não traz chaves, IDs de credenciais, o ID da minha planilha nem o endereço do meu chat público.
+> Por segurança, este repositório não traz chaves, IDs de credenciais, o ID da nossa planilha nem o endereço do nosso chat público.
 
 ## Estrutura do repositório
 
