@@ -11,6 +11,10 @@ Atividade prática de agentes de IA com n8n e Google Gemini.
 
 O ponto de partida foi um fluxo com um agente de triagem, dois especialistas (Técnico e Comercial) e um revisor de qualidade. Expandimos esse fluxo para a **Órbita**, uma empresa fictícia, com um assistente virtual chamado **Saturno**.
 
+## Chat do Saturno
+
+Converse com o Saturno: **https://karoline-prestes.app.n8n.cloud/webhook/10206e75-1f48-4549-ba41-aa762dc53344/chat**
+
 ## O que a atividade pedia
 
 | # | Requisito | Como resolvemos |
@@ -61,20 +65,6 @@ Todos usam o modelo `gemini-3.1-flash-lite`. Os prompts completos estão na past
 - **Atendimento só sobre a Órbita.** Programação em geral, exercícios de curso e ferramentas de terceiros são tratados como fora do escopo, inclusive pelo Especialista Técnico.
 - **Nada inventado.** Os agentes não inventam preços, prazos, valores de boleto nem contatos. O Revisor remove qualquer colchete ou campo de modelo que escape no rascunho.
 - **Solicitações financeiras registradas.** Como o agente não tem acesso a um sistema financeiro, ele registra o pedido numa planilha com status `Pendente` para o time financeiro dar retorno.
-
-## Como importar
-
-1. No n8n, crie um workflow novo e importe o arquivo [workflow/fluxo_multi_agentes_orbita.json](workflow/fluxo_multi_agentes_orbita.json).
-2. Crie uma planilha no Google Sheets com duas abas:
-   - a primeira com os planos, usando [dados/planos.csv](dados/planos.csv);
-   - uma aba chamada **Solicitações Financeiras**, com o cabeçalho de [dados/solicitacoes_financeiras_modelo.csv](dados/solicitacoes_financeiras_modelo.csv).
-3. Nos nós `consultar_planilha_de_preços` e `registrar_solicitacao_financeira`, troque `COLE_AQUI_O_ID_DA_SUA_PLANILHA` pelo ID da sua planilha.
-4. Configure as credenciais:
-   - **Google Gemini(PaLM) Api**, com uma chave do Google AI Studio, nos seis nós do Gemini;
-   - **Google Sheets OAuth2** nos dois nós da planilha.
-5. Teste pelo botão **Chat** do editor. Para usar o chat público, publique o workflow.
-
-> Por segurança, este repositório não traz chaves, IDs de credenciais, o ID da nossa planilha nem o endereço do nosso chat público.
 
 ## Estrutura do repositório
 
